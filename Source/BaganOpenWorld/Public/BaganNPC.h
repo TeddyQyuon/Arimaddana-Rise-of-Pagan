@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "BaganTypes.h"
 #include "BaganNPC.generated.h"
 
 UENUM(BlueprintType)
@@ -24,7 +25,16 @@ class BAGANOPENWORLD_API ABaganNPC : public ACharacter
 	GENERATED_BODY()
 
 public:
-	ABaganNPC();
+	ABaganNPC(const FObjectInitializer& Initializer = FObjectInitializer::Get());
+	virtual void SpawnDefaultController() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	void ResumeSchedule();
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NPC")
+	ESocialStratum SocialStratum = ESocialStratum::Athi;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NPC")
+	TArray<FNPCScheduleSlot> HourlySchedule;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="NPC")
+	FName ActivityTag;
 	virtual float TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer) override;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
 	TObjectPtr<class UBaganVitalsComponent> Vitals;
@@ -54,6 +64,9 @@ protected:
 	float WaitTimeAtPoint = 3.0f;
 
 private:
+	UFUNCTION()
+	void UpdateActivity(int32 Hour);
+	TWeakObjectPtr<class ADayNightManager> Clock;
 	void MoveToCurrentSchedulePoint();
 
 	int32 CurrentScheduleIndex = 0;

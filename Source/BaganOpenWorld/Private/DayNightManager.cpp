@@ -80,3 +80,10 @@ void ADayNightManager::UpdateSunRotation()
 	const FRotator CurrentRot = Sun->GetActorRotation();
 	Sun->SetActorRotation(FRotator(SunPitch, CurrentRot.Yaw, CurrentRot.Roll));
 }
+
+void ADayNightManager::SetSeason(EBaganSeason Season)
+{
+	if (Season == CurrentSeason) return;
+	CurrentSeason = Season;
+	OnSeasonChanged.Broadcast(Season);
+}

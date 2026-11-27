@@ -43,6 +43,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Wanted")
 	FOnWantedLevelChanged OnWantedLevelChanged;
 
+	void SetObserver(AActor* Guard, bool bSeen);
+	void SetCover(AActor* Zone, float DecayScale);
+	bool IsSeen() const;
+	bool IsConcealed() const { return !Cover.IsEmpty(); }
 protected:
 	virtual void BeginPlay() override;
 
@@ -65,6 +69,8 @@ protected:
 
 private:
 	void NotifyIfStarsChanged();
+	TSet<TWeakObjectPtr<AActor>> Observers;
+	TMap<TWeakObjectPtr<AActor>, float> Cover;
 
 	float TimeSinceLastAlert = 0.0f;
 	int32 LastBroadcastStars = 0;

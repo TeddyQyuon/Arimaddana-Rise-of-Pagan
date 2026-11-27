@@ -20,7 +20,7 @@ void UWantedLevelComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		return;
 	}
 
-	if (bCurrentlySeenByPatrol)
+	if (IsSeen())
 	{
 		TimeSinceLastAlert = 0.0f;
 		return;
@@ -29,7 +29,10 @@ void UWantedLevelComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	TimeSinceLastAlert += DeltaTime;
 	if (TimeSinceLastAlert >= DecayCooldownSeconds)
 	{
-		CurrentHeat = FMath::Max(0.0f, CurrentHeat - (HeatDecayRate * DeltaTime));
+		float Scale = 1.f;
+		for (const auto& Entry : Cover)
+			if (Entry.Key.IsValid()) Scale = FMath::Max(Scale, Entry.Value);
+		CurrentHeat = FMath::Max(0.0f, CurrentHeat - HeatDecayRate * DeltaTime * Scale);
 		NotifyIfStarsChanged();
 	}
 }
@@ -81,4 +84,24 @@ void UWantedLevelComponent::NotifyIfStarsChanged()
 		LastBroadcastStars = CurrentStars;
 		OnWantedLevelChanged.Broadcast(CurrentStars);
 	}
+}
+
+void UWantedLevelComponent::SetObserver(AActor* Guard, bool bSeen)
+{
+	if (bSeen) Observers.Add(Guard);
+	else Observers.Remove(Guard);
+}
+
+bool UWantedLevelComponent::IsSeen() const
+{
+	if (bCurrentlySeenByPatrol) return true;
+	for (auto Guard : Observers)
+		if (Guard.IsValid()) return true;
+	return false;
+}
+
+void UWantedLevelComponent::SetCover(AActor* Zone, float DecayScale)
+{
+	if (DecayScale > 0) Cover.Add(Zone, DecayScale);
+	else Cover.Remove(Zone);
 }

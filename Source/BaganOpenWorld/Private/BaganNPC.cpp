@@ -1,16 +1,23 @@
 #include "BaganNPC.h"
 #include "AIController.h"
+#include "BaganGuardController.h"
+#include "BaganNPCMovement.h"
+#include "DayNightManager.h"
+#include "Components/CapsuleComponent.h"
+#include "EngineUtils.h"
 #include "BaganCombatComponent.h"
 #include "BaganVitalsComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 
-ABaganNPC::ABaganNPC()
+ABaganNPC::ABaganNPC(const FObjectInitializer& Initializer)
+	: Super(Initializer.SetDefaultSubobjectClass<UBaganNPCMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	Combat = CreateDefaultSubobject<UBaganCombatComponent>(TEXT("Combat"));
 	Vitals = CreateDefaultSubobject<UBaganVitalsComponent>(TEXT("Vitals"));
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	AIControllerClass = AAIController::StaticClass();
 }
@@ -24,7 +31,14 @@ void ABaganNPC::BeginPlay()
 		Movement->MaxWalkSpeed = (Role == ENPCRole::Monk) ? 180.0f : 240.0f;
 	}
 
-	if (SchedulePoints.Num() > 0)
+	TActorIterator<ADayNightManager> It(GetWorld());
+	if (It)
+	{
+		Clock = *It;
+		Clock->OnHourChanged.AddUniqueDynamic(this, &ABaganNPC::UpdateActivity);
+	}
+	if (!HourlySchedule.IsEmpty()) ResumeSchedule();
+	else if (SchedulePoints.Num() > 0)
 	{
 		CurrentScheduleIndex = 0;
 		MoveToCurrentSchedulePoint();
@@ -35,7 +49,8 @@ void ABaganNPC::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (SchedulePoints.Num() <= 1)
+	const auto* Guard = Cast<ABaganGuardController>(GetController());
+	if (!HourlySchedule.IsEmpty() || (Guard && Guard->AlertState != EGuardAlertState::Patrol) || SchedulePoints.Num() <= 1)
 	{
 		return;
 	}
@@ -76,4 +91,43 @@ float ABaganNPC::TakeDamage(float Damage, const FDamageEvent& Event, AController
 	if (InstigatorController && InstigatorController->GetPawn() && !UBaganCombatComponent::IsEligibleTarget(InstigatorController->GetPawn())) return 0.f;
 	const float Applied = Vitals->ApplyBaganDamage(Damage, Causer ? Causer : InstigatorController, Combat->ArmorTier);
 	return Applied > 0 ? Super::TakeDamage(Applied, Event, InstigatorController, Causer) : 0.f;
+}
+
+void ABaganNPC::SpawnDefaultController()
+{
+	if (Role == ENPCRole::RoyalGuard) AIControllerClass = ABaganGuardController::StaticClass();
+	Super::SpawnDefaultController();
+}
+
+void ABaganNPC::ResumeSchedule()
+{
+	if (HourlySchedule.IsEmpty()) MoveToCurrentSchedulePoint();
+	else UpdateActivity(Clock.IsValid() ? Clock->GetCurrentHour() : 6);
+}
+
+void ABaganNPC::UpdateActivity(int32 Hour)
+{
+	const FNPCScheduleSlot* Current = nullptr;
+	int32 LeastAge = 24;
+	for (const FNPCScheduleSlot& Slot : HourlySchedule)
+	{
+		if (Slot.StartHour < 0 || Slot.StartHour > 23) continue;
+		const int32 Age = (Hour - Slot.StartHour + 24) % 24;
+		if (Age < LeastAge)
+		{
+			Current = &Slot;
+			LeastAge = Age;
+		}
+	}
+	if (!Current) return;
+	ActivityTag = Current->ActivityTag;
+	if (const auto* Guard = Cast<ABaganGuardController>(GetController()))
+		if (Guard->AlertState != EGuardAlertState::Patrol) return;
+	if (auto* AI = Cast<AAIController>(GetController())) AI->MoveToLocation(Current->TargetLocation, AcceptanceRadius);
+}
+
+void ABaganNPC::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Clock.IsValid()) Clock->OnHourChanged.RemoveDynamic(this, &ABaganNPC::UpdateActivity);
+	Super::EndPlay(Reason);
 }

@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "BaganTypes.h"
 #include "DayNightManager.generated.h"
 
 class ADirectionalLight;
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBaganSeasonChanged, EBaganSeason, Season);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHourChanged, int32, NewHour);
 
@@ -19,6 +21,12 @@ class BAGANOPENWORLD_API ADayNightManager : public AActor
 
 public:
 	ADayNightManager();
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Time")
+	EBaganSeason CurrentSeason = EBaganSeason::CoolDry;
+	UFUNCTION(BlueprintCallable, Category="Time")
+	void SetSeason(EBaganSeason Season);
+	UPROPERTY(BlueprintAssignable, Category="Time")
+	FBaganSeasonChanged OnSeasonChanged;
 
 	virtual void Tick(float DeltaTime) override;
 

@@ -12,7 +12,12 @@ void ABaganBoatPawn::Tick(float Delta)
 	PaddleVelocity += Forward*Axes.Y*450.f*Delta;
 	const FVector Along = Forward*FVector::DotProduct(PaddleVelocity, Forward);
 	PaddleVelocity = Along*FMath::Exp(-.8f*Delta) + (PaddleVelocity-Along)*FMath::Exp(-3.5f*Delta);
-	const float CurrentScale = 1.f;
+	if (!Clock.IsValid())
+	{
+		TActorIterator<ADayNightManager> It(GetWorld());
+		if (It) Clock = *It;
+	}
+	const float CurrentScale = Clock.IsValid() && Clock->CurrentSeason == EBaganSeason::Monsoon ? 1.6f : 1.f;
 	FVector End = GetActorLocation() + (PaddleVelocity + RiverCurrentVelocity*CurrentScale)*Delta;
 	End.Z = WaterSurfaceZ;
 	FHitResult Hit;

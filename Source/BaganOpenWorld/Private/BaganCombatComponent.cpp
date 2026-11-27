@@ -1,6 +1,8 @@
 #include "BaganCombatComponent.h"
 #include "BaganCharacter.h"
 #include "BaganNPC.h"
+#include "BaganRiddenPawn.h"
+#include "TempleSite.h"
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"
 #include "Engine/GameInstance.h"
@@ -141,7 +143,8 @@ void UBaganCombatComponent::Strike(bool bHeavy, bool bRanged, bool bStealth)
 	const bool bHit = bRanged ? GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params) :
 		GetWorld()->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(28.f), Params);
 	AActor* Target = Hit.GetActor();
-	if (!bHit || !IsEligibleTarget(Target) || !CanAct()) return;
+	if (auto* Seat = Cast<ABaganRiddenPawn>(Target)) Target = Seat->Rider.Get();
+	if (!bHit || !IsEligibleTarget(Target) || !CanAct() || ATempleSite::BlocksPath(GetWorld(), Start, Target->GetActorLocation(), 0.f)) return;
 	auto* TargetVitals = Target->FindComponentByClass<UBaganVitalsComponent>();
 	if (!TargetVitals || TargetVitals->CurrentHealth <= 0) return;
 	auto* Defense = Target->FindComponentByClass<UBaganCombatComponent>();

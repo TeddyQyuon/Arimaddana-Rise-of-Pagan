@@ -43,6 +43,7 @@ void UBaganVitalsComponent::TickComponent(float Delta, ELevelTick Type, FActorCo
 		TActorIterator<ADayNightManager> It(GetWorld());
 		if (It) Clock = *It;
 	}
+	if (Clock.IsValid()) CurrentSeason = Clock->CurrentSeason;
 	RecoveryDelay -= Delta;
 	if (CurrentHealth <= 0 || CurrentStamina >= MaxStamina || RecoveryDelay > 0) return;
 	const int32 Hour = Clock.IsValid() ? Clock->GetCurrentHour() : 6;
