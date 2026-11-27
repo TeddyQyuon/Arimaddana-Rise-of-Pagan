@@ -42,6 +42,7 @@ void ABaganRiddenPawn::Interact_Implementation(AActor* InstigatorActor)
 		Character->GetAttachParentActor() || ATempleSite::BlocksPath(GetWorld(), Character->GetActorLocation(), GetActorLocation(), Hull->GetScaledCapsuleRadius())) return;
 	auto* Driver = Cast<APlayerController>(Character->GetController());
 	if (!Driver) return;
+	Character->CloseJournal();
 	BoardingLocation = Character->GetActorLocation();
 	bRiderHadCollision = Character->GetActorEnableCollision();
 	Rider = Character;

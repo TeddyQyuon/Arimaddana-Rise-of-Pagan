@@ -5,6 +5,8 @@
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"
 #include "TempleSite.h"
+#include "PalmLeafJournalWidget.h"
+#include "BaganHUDWidget.h"
 #include "Engine/GameInstance.h"
 #include "WantedLevelComponent.h"
 #include "Camera/CameraComponent.h"
@@ -51,6 +53,8 @@ ABaganCharacter::ABaganCharacter()
 	FollowCamera->bUsePawnControlRotation = false;
 
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+	JournalClass = UPalmLeafJournalWidget::StaticClass();
+	HUDClass = UBaganHUDWidget::StaticClass();
 	Climbing = CreateDefaultSubobject<UBaganClimbingComponent>(TEXT("Climbing"));
 	Combat = CreateDefaultSubobject<UBaganCombatComponent>(TEXT("Combat"));
 	Vitals = CreateDefaultSubobject<UBaganVitalsComponent>(TEXT("Vitals"));
@@ -71,8 +75,13 @@ void ABaganCharacter::BeginPlay()
 void ABaganCharacter::PawnClientRestart()
 {
 	Super::PawnClientRestart();
-	if (const APlayerController* PlayerController = Cast<APlayerController>(Controller))
+	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
+		if (!HUD && HUDClass && PlayerController->IsLocalController())
+		{
+			HUD = CreateWidget<UBaganHUDWidget>(PlayerController, HUDClass);
+			if (HUD) HUD->AddToPlayerScreen();
+		}
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
 		{
 			if (DefaultMappingContext)
@@ -204,12 +213,12 @@ void ABaganCharacter::StopSprint()
 	}
 }
 
-void ABaganCharacter::Interact()
+AActor* ABaganCharacter::InteractionTarget() const
 {
 	UWorld* World = GetWorld();
 	if (!World)
 	{
-		return;
+		return nullptr;
 	}
 
 	const FVector TraceStart = GetActorLocation() + FVector(0.0f, 0.0f, 50.0f);
@@ -231,8 +240,14 @@ void ABaganCharacter::Interact()
 
 	if (bHit && HitResult.GetActor() && HitResult.GetActor()->GetClass()->ImplementsInterface(UBaganInteractable::StaticClass()))
 	{
-		IBaganInteractable::Execute_Interact(HitResult.GetActor(), this);
+		return HitResult.GetActor();
 	}
+	return nullptr;
+}
+
+void ABaganCharacter::Interact()
+{
+	if (AActor* Target = InteractionTarget()) IBaganInteractable::Execute_Interact(Target, this);
 }
 
 void ABaganCharacter::SetInSacredZone(bool bNewInSacredZone)
@@ -276,7 +291,46 @@ void ABaganCharacter::SwitchHero()
 	GetGameInstance()->GetSubsystem<UProtagonistSubsystem>()->SwitchProtagonist(this);
 }
 
-void ABaganCharacter::ToggleJournal_Implementation() {}
+void ABaganCharacter::ToggleJournal_Implementation()
+{
+	if (Journal)
+	{
+		CloseJournal();
+		return;
+	}
+	auto* PC = Cast<APlayerController>(Controller);
+	if (!PC || !PC->IsLocalController() || !JournalClass) return;
+	Journal = CreateWidget<UPalmLeafJournalWidget>(PC, JournalClass);
+	if (!Journal) return;
+	Journal->AddToPlayerScreen(10);
+	PC->SetInputMode(FInputModeGameAndUI());
+	PC->bShowMouseCursor = true;
+	StopSprint();
+}
+
+void ABaganCharacter::RefreshJournalIfOpen()
+{
+	if (Journal) Journal->RefreshJournal();
+}
+
+void ABaganCharacter::CloseJournal()
+{
+	if (!Journal) return;
+	if (auto* PC = Journal->GetOwningPlayer())
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+	Journal->RemoveFromParent();
+	Journal = nullptr;
+}
+
+void ABaganCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+	CloseJournal();
+	if (HUD) HUD->RemoveFromParent();
+	Super::EndPlay(Reason);
+}
 
 float ABaganCharacter::TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer)
 {

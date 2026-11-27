@@ -19,6 +19,7 @@ public class BaganOpenWorld : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
+			"SlateCore"
 		});
 	}
 }

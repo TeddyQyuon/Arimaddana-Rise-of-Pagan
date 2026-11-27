@@ -1,5 +1,8 @@
 #include "MissionSubsystem.h"
 #include "BaganMissionData.h"
+#include "BaganEconomySubsystem.h"
+#include "WorldStateSubsystem.h"
+#include "Engine/GameInstance.h"
 
 bool UMissionSubsystem::StartMission(UBaganMissionData* MissionData)
 {
@@ -8,6 +11,7 @@ bool UMissionSubsystem::StartMission(UBaganMissionData* MissionData)
 		return false;
 	}
 
+	MissionAssets.Add(MissionData->MissionId, TSoftObjectPtr<UBaganMissionData>(MissionData));
 	ActiveMission = MissionData;
 	OnMissionStarted.Broadcast(ActiveMission);
 	return true;
@@ -21,14 +25,13 @@ bool UMissionSubsystem::CompleteMission()
 	}
 
 	UBaganMissionData* FinishedMission = ActiveMission;
+	const int64 Reward = FMath::Max(0, FinishedMission->CashReward);
+	if (FinishedMission->MissionId.IsNone() || CompletedMissions.Contains(FinishedMission->MissionId) ||
+		PlayerCash > MAX_int64 - Reward || !GetGameInstance()->GetSubsystem<UBaganEconomySubsystem>()->AddSilverPe(Reward * 16)) return false;
 	ActiveMission = nullptr;
-
-	if (!FinishedMission->MissionId.IsNone())
-	{
-		CompletedMissions.Add(FinishedMission->MissionId);
-	}
-
-	PlayerCash += FMath::Max(0, FinishedMission->CashReward);
+	CompletedMissions.Add(FinishedMission->MissionId);
+	PlayerCash += Reward;
+	GetGameInstance()->GetSubsystem<UWorldStateSubsystem>()->ApplyMilestone(FinishedMission->MissionId);
 	OnMissionCompleted.Broadcast(FinishedMission);
 	return true;
 }
@@ -59,4 +62,13 @@ bool UMissionSubsystem::CanStartMission(const UBaganMissionData* MissionData) co
 	}
 
 	return true;
+}
+
+UBaganMissionData* UMissionSubsystem::FindMission(FName Id) const
+{
+	if (Id.IsNone()) return nullptr;
+	if (const auto* Asset = MissionAssets.Find(Id))
+		if (auto* Mission = Asset->LoadSynchronous()) return Mission->MissionId == Id ? Mission : nullptr;
+	auto* Mission = LoadObject<UBaganMissionData>(nullptr, *FString::Printf(TEXT("/Game/Data/Missions/DA_%s.DA_%s"), *Id.ToString(), *Id.ToString()));
+	return Mission && Mission->MissionId == Id ? Mission : nullptr;
 }

@@ -52,6 +52,19 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
 	TObjectPtr<UInputAction> ClimbAction;
 	void BeginClimb();
+	AActor* InteractionTarget() const;
+	void RefreshJournalIfOpen();
+	UFUNCTION(BlueprintCallable, Category="Journal")
+	void CloseJournal();
+	UPROPERTY(EditDefaultsOnly, Category="Journal")
+	TSubclassOf<class UPalmLeafJournalWidget> JournalClass;
+	UPROPERTY(EditDefaultsOnly, Category="Journal")
+	TSubclassOf<class UBaganHUDWidget> HUDClass;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	UPROPERTY(Transient)
+	TObjectPtr<UPalmLeafJournalWidget> Journal;
+	UPROPERTY(Transient)
+	TObjectPtr<UBaganHUDWidget> HUD;
 	void UpdateTemple(class ATempleSite* Temple, bool bEntered);
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
 	TObjectPtr<class UBaganCombatComponent> Combat;

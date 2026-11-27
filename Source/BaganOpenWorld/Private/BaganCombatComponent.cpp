@@ -15,7 +15,7 @@ bool UBaganCombatComponent::IsEligibleTarget(const AActor* Target)
 	if (!IsValid(Target)) return false;
 	const auto* NPC = Cast<ABaganNPC>(Target);
 	const auto* Player = Cast<ABaganCharacter>(Target);
-	return (!NPC || NPC->GetNPCRole() != ENPCRole::Monk) && (!Player || Player->CanUseCombat());
+	return (!NPC || (NPC->GetNPCRole() != ENPCRole::Monk && !ATempleSite::BlocksPath(NPC->GetWorld(), NPC->GetActorLocation(), NPC->GetActorLocation(), 0.f))) && (!Player || Player->CanUseCombat());
 }
 
 bool UBaganCombatComponent::CanAct() const

@@ -3,6 +3,7 @@
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"
 #include "TempleSite.h"
+#include "WorldStateSubsystem.h"
 #include "EnhancedInputComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/GameInstance.h"
@@ -59,7 +60,8 @@ void ABaganMountPawn::Dismount()
 
 void ABaganMountPawn::TriggerElephantCharge()
 {
-	if (!Rider || !Rider->CanUseCombat() || MountType != EBaganMountType::WarElephant || !bUnlockedByStory) return;
+	if (!Rider || !Rider->CanUseCombat() || MountType != EBaganMountType::WarElephant ||
+		!(bUnlockedByStory || GetGameInstance()->GetSubsystem<UWorldStateSubsystem>()->UnlockedStoryFlags.Contains(TEXT("ElephantCharge")))) return;
 	const FVector Start = GetActorLocation(), End = Start + GetActorForwardVector()*280.f;
 	if (ATempleSite::BlocksPath(GetWorld(), Start, End, Hull->GetScaledCapsuleRadius())) return;
 	TArray<FHitResult> Hits;

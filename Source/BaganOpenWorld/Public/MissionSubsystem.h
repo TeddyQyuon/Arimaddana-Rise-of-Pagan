@@ -44,7 +44,13 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Missions")
 	FOnMissionStateChanged OnMissionCompleted;
 
+	UFUNCTION(BlueprintCallable, Category="Missions")
+	UBaganMissionData* FindMission(FName Id) const;
+	const TSet<FName>& CompletedIds() const { return CompletedMissions; }
 protected:
+	friend class UBaganSaveSubsystem;
+	UPROPERTY()
+	TMap<FName, TSoftObjectPtr<UBaganMissionData>> MissionAssets;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Missions")
 	TObjectPtr<UBaganMissionData> ActiveMission;
 

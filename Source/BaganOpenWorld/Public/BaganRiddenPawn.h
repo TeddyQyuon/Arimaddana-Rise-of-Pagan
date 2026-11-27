@@ -20,6 +20,8 @@ public:
 	virtual void Destroyed() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void UnPossessed() override;
+	FVector GetBoardingLocation() const { return BoardingLocation; }
+	void RestoreRiderForLoad() { LeaveAt(BoardingLocation); }
 	static ABaganCharacter* ResolveRider(const APawn* Pawn);
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
 	TObjectPtr<ABaganCharacter> Rider;
