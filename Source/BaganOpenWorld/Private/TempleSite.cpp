@@ -2,6 +2,7 @@
 #include "BaganCharacter.h"
 #include "WantedLevelComponent.h"
 #include "Components/BoxComponent.h"
+#include "EngineUtils.h"
 #include "Components/SceneComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -108,4 +109,20 @@ FText ATempleSite::GetInteractPrompt_Implementation() const
 		NSLOCTEXT("BaganTemple", "InspectTemplePrompt", "Inspect {0}"),
 		TempleName
 	);
+}
+
+bool ATempleSite::BlocksPath(UWorld* World, const FVector& Start, const FVector& End, float Radius, float HalfHeight)
+{
+	for (TActorIterator<ATempleSite> It(World); It; ++It)
+	{
+		const auto* Box = It->SacredZoneBounds.Get();
+		if (!Box->IsQueryCollisionEnabled()) continue;
+		const auto& Pose = Box->GetComponentTransform();
+		const FVector A = Pose.InverseTransformPositionNoScale(Start);
+		const FVector B = Pose.InverseTransformPositionNoScale(End);
+		const FVector Extent = Box->GetScaledBoxExtent() + FVector(Radius, Radius, FMath::Max(Radius, HalfHeight));
+		const FBox Limits(-Extent, Extent);
+		if (Limits.IsInsideOrOn(A) || Limits.IsInsideOrOn(B) || FMath::LineBoxIntersection(Limits, A, B, B-A)) return true;
+	}
+	return false;
 }

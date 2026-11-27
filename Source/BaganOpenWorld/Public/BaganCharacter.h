@@ -47,6 +47,11 @@ public:
 	void StartSprint();
 	UFUNCTION(BlueprintCallable, Category="Movement")
 	void StopSprint();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Movement")
+	TObjectPtr<class UBaganClimbingComponent> Climbing;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> ClimbAction;
+	void BeginClimb();
 	void UpdateTemple(class ATempleSite* Temple, bool bEntered);
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
 	TObjectPtr<class UBaganCombatComponent> Combat;

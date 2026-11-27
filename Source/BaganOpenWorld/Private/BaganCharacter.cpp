@@ -1,6 +1,7 @@
 #include "BaganCharacter.h"
 #include "BaganInteractable.h"
 #include "BaganCombatComponent.h"
+#include "BaganClimbingComponent.h"
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"
 #include "TempleSite.h"
@@ -49,6 +50,7 @@ ABaganCharacter::ABaganCharacter()
 	FollowCamera->bUsePawnControlRotation = false;
 
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+	Climbing = CreateDefaultSubobject<UBaganClimbingComponent>(TEXT("Climbing"));
 	Combat = CreateDefaultSubobject<UBaganCombatComponent>(TEXT("Combat"));
 	Vitals = CreateDefaultSubobject<UBaganVitalsComponent>(TEXT("Vitals"));
 	WantedComponent = CreateDefaultSubobject<UWantedLevelComponent>(TEXT("WantedComponent"));
@@ -87,6 +89,12 @@ void ABaganCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
+		if (ClimbAction)
+		{
+			EnhancedInputComponent->BindAction(ClimbAction, ETriggerEvent::Started, this, &ABaganCharacter::BeginClimb);
+			EnhancedInputComponent->BindAction(ClimbAction, ETriggerEvent::Completed, Climbing.Get(), &UBaganClimbingComponent::StopClimb);
+			EnhancedInputComponent->BindAction(ClimbAction, ETriggerEvent::Canceled, Climbing.Get(), &UBaganClimbingComponent::StopClimb);
+		}
 		if (AttackAction) EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::PerformLightAttack);
 		if (HeavyAttackAction) EnhancedInputComponent->BindAction(HeavyAttackAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::PerformHeavyAttack);
 		if (ParryAction) EnhancedInputComponent->BindAction(ParryAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::StartParry);
@@ -135,6 +143,11 @@ void ABaganCharacter::Move(const FInputActionValue& Value)
 		return;
 	}
 
+	if (Climbing->IsClimbing())
+	{
+		Climbing->SetLateralInput(MovementVector.X);
+		return;
+	}
 	const FRotator Rotation = Controller->GetControlRotation();
 	const FRotator YawRotation(0.0f, Rotation.Yaw, 0.0f);
 
@@ -144,6 +157,8 @@ void ABaganCharacter::Move(const FInputActionValue& Value)
 	AddMovementInput(ForwardDirection, MovementVector.Y);
 	AddMovementInput(RightDirection, MovementVector.X);
 }
+
+void ABaganCharacter::BeginClimb() { Climbing->TryStartClimb(); }
 
 void ABaganCharacter::Look(const FInputActionValue& Value)
 {

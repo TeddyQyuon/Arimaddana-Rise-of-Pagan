@@ -23,6 +23,7 @@ class BAGANOPENWORLD_API ATempleSite : public AActor, public IBaganInteractable
 
 public:
 	ATempleSite();
+	static bool BlocksPath(UWorld* World, const FVector& Start, const FVector& End, float Radius, float HalfHeight = 0.f);
 
 	//~ Begin IBaganInteractable Interface
 	virtual void Interact_Implementation(AActor* InstigatorActor) override;
