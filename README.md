@@ -35,7 +35,8 @@ BaganOpenWorld/
 │   ├── CulturalGuidelines.md          # Sanctuary rules, chronicle vs. archaeology, exclusions
 │   ├── ConceptArt.md                  # White-stucco/teak palette & 1057 CE gallery
 │   ├── AssetList.md                   # Prioritized 3D, mount, boat, audio & VFX inventory
-│   └── UnrealSetupGuide.md            # UE 5.6+ compile steps, class diagram & mount/water setup
+│   ├── UnrealSetupGuide.md            # UE 5.6+ compile steps, class diagram & mount/water setup
+│   └── CodexImplementationPrompt.md   # 5-phase engineering prompt for Codex implementation
 └── Art/
     └── Concept/                       # 6 11th-century PNGs + _archive_modern/
 ```
@@ -53,6 +54,7 @@ BaganOpenWorld/
 - **[Concept Art](Docs/ConceptArt.md)** — Fresh white-stucco, gilded finial, and teakwood color palette with 6 generated 11th-century illustrations.
 - **[Asset List](Docs/AssetList.md)** — P0/P1/P2 asset breakdown across teak/stucco architecture, mounts, river vessels, weapons, audio, and Niagara VFX.
 - **[Unreal Setup Guide](Docs/UnrealSetupGuide.md)** — Toolchain install, Visual Studio build instructions, updated C++ class diagram, landscape density tips, and mount/water setup.
+- **[Codex Implementation Prompt](Docs/CodexImplementationPrompt.md)** — 5-phase C++, AI, mounts/boats, economy, UI, and test implementation specification for Codex.
 
 ---
 
