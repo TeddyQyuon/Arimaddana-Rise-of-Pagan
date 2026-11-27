@@ -28,6 +28,10 @@ class BAGANOPENWORLD_API UBaganMissionData : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Mission")
+	FString Protagonist;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Mission")
+	FText Location;
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Mission")

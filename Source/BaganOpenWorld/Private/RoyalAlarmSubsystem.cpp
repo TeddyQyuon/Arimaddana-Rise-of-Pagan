@@ -1,4 +1,5 @@
 #include "RoyalAlarmSubsystem.h"
+#include "Engine/World.h"
 #include "BaganRiddenPawn.h"
 #include "BaganCharacter.h"
 #include "WantedLevelComponent.h"

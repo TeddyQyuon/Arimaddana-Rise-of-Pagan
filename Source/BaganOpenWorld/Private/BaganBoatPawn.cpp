@@ -1,5 +1,6 @@
 #include "BaganBoatPawn.h"
 #include "BaganCharacter.h"
+#include "BaganCombatComponent.h"
 #include "DayNightManager.h"
 #include "EngineUtils.h"
 
@@ -22,6 +23,7 @@ void ABaganBoatPawn::Tick(float Delta)
 	End.Z = WaterSurfaceZ;
 	FHitResult Hit;
 	SetActorLocation(End, true, &Hit);
+	if (Rider->IsInSacredZone()) Rider->Combat->ForceSheatheWeapon();
 	if (Hit.bBlockingHit) PaddleVelocity = FVector::VectorPlaneProject(PaddleVelocity, Hit.Normal);
 }
 

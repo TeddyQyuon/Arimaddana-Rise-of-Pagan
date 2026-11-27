@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.6",
 	"Category": "",
-	"Description": "Arimaddana: Rise of Pagan — A 3D open-world historical action-adventure starter project set in 11th-century Pagan under King Anawrahta.",
+	"Description": "Arimaddana: Rise of Pagan \u2014 A 3D open-world historical action-adventure starter project set in 11th-century Pagan under King Anawrahta.",
 	"Modules": [
 		{
 			"Name": "BaganOpenWorld",
@@ -19,6 +19,20 @@
 		{
 			"Name": "EnhancedInput",
 			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		}
 	]
 }

@@ -1,11 +1,13 @@
 #include "BaganNPC.h"
 #include "AIController.h"
+#include "BaganCharacter.h"
 #include "BaganGuardController.h"
 #include "BaganNPCMovement.h"
 #include "DayNightManager.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
 #include "BaganCombatComponent.h"
+#include "BaganRiddenPawn.h"
 #include "BaganVitalsComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -31,14 +33,9 @@ void ABaganNPC::BeginPlay()
 		Movement->MaxWalkSpeed = (Role == ENPCRole::Monk) ? 180.0f : 240.0f;
 	}
 
-	TActorIterator<ADayNightManager> It(GetWorld());
-	if (It)
-	{
-		Clock = *It;
-		Clock->OnHourChanged.AddUniqueDynamic(this, &ABaganNPC::UpdateActivity);
-	}
-	if (!HourlySchedule.IsEmpty()) ResumeSchedule();
-	else if (SchedulePoints.Num() > 0)
+	BindClock();
+	if (!HourlySchedule.IsEmpty() && !Clock.IsValid()) UpdateActivity(6);
+	if (HourlySchedule.IsEmpty() && SchedulePoints.Num() > 0)
 	{
 		CurrentScheduleIndex = 0;
 		MoveToCurrentSchedulePoint();
@@ -48,6 +45,7 @@ void ABaganNPC::BeginPlay()
 void ABaganNPC::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (!Clock.IsValid() && !HourlySchedule.IsEmpty()) BindClock();
 
 	const auto* Guard = Cast<ABaganGuardController>(GetController());
 	if (!HourlySchedule.IsEmpty() || (Guard && Guard->AlertState != EGuardAlertState::Patrol) || SchedulePoints.Num() <= 1)
@@ -88,7 +86,8 @@ void ABaganNPC::MoveToCurrentSchedulePoint()
 
 float ABaganNPC::TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer)
 {
-	if (InstigatorController && InstigatorController->GetPawn() && !UBaganCombatComponent::IsEligibleTarget(InstigatorController->GetPawn())) return 0.f;
+	if (const auto* Source = InstigatorController ? ABaganRiddenPawn::ResolveRider(InstigatorController->GetPawn()) : nullptr)
+		if (!Source->CanUseCombat()) return 0.f;
 	const float Applied = Vitals->ApplyBaganDamage(Damage, Causer ? Causer : InstigatorController, Combat->ArmorTier);
 	return Applied > 0 ? Super::TakeDamage(Applied, Event, InstigatorController, Causer) : 0.f;
 }
@@ -97,6 +96,15 @@ void ABaganNPC::SpawnDefaultController()
 {
 	if (Role == ENPCRole::RoyalGuard) AIControllerClass = ABaganGuardController::StaticClass();
 	Super::SpawnDefaultController();
+}
+
+void ABaganNPC::BindClock()
+{
+	TActorIterator<ADayNightManager> It(GetWorld());
+	if (!It) return;
+	Clock = *It;
+	Clock->OnHourChanged.AddUniqueDynamic(this, &ABaganNPC::UpdateActivity);
+	if (!HourlySchedule.IsEmpty()) UpdateActivity(Clock->GetCurrentHour());
 }
 
 void ABaganNPC::ResumeSchedule()

@@ -42,6 +42,8 @@ bool UProtagonistSubsystem::SwitchProtagonist(ABaganCharacter* CurrentChar)
 	if (!ProtagonistSnapshots.Contains(ActiveProtagonist))
 	{
 		FProtagonistSnapshot First;
+		First.Health = CurrentChar->Vitals->MaxHealth;
+		First.Stamina = CurrentChar->Vitals->MaxStamina;
 		First.Transform = Outgoing.Transform;
 		First.ActiveRegion = Outgoing.ActiveRegion;
 		ProtagonistSnapshots.Add(ActiveProtagonist, First);

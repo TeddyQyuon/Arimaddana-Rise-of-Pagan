@@ -1,9 +1,16 @@
 #include "PalmLeafJournalWidget.h"
 #include "BaganEconomySubsystem.h"
+#include "BaganCharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "Input/Reply.h"
+#include "InputCoreTypes.h"
 #include "WorldStateSubsystem.h"
 #include "MissionSubsystem.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/TextBlock.h"
+#include "Components/ScrollBox.h"
 #include "Engine/GameInstance.h"
 
 TSharedRef<SWidget> UPalmLeafJournalWidget::RebuildWidget()
@@ -12,7 +19,9 @@ TSharedRef<SWidget> UPalmLeafJournalWidget::RebuildWidget()
 	{
 		Summary = WidgetTree->ConstructWidget<UTextBlock>();
 		Summary->SetAutoWrapText(true);
-		WidgetTree->RootWidget = Summary;
+		auto* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
+		Scroll->AddChild(Summary);
+		WidgetTree->RootWidget = Scroll;
 	}
 	return Super::RebuildWidget();
 }
@@ -20,6 +29,14 @@ TSharedRef<SWidget> UPalmLeafJournalWidget::RebuildWidget()
 void UPalmLeafJournalWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	SetIsFocusable(true);
+	if (auto* Game = GetGameInstance())
+	{
+		auto* Missions = Game->GetSubsystem<UMissionSubsystem>();
+		Missions->OnMissionStarted.AddUniqueDynamic(this, &UPalmLeafJournalWidget::MissionChanged);
+		Missions->OnMissionCompleted.AddUniqueDynamic(this, &UPalmLeafJournalWidget::MissionChanged);
+		Game->GetSubsystem<UWorldStateSubsystem>()->OnWorldPhaseChanged.AddUniqueDynamic(this, &UPalmLeafJournalWidget::PhaseChanged);
+	}
 	RefreshJournal();
 }
 
@@ -71,4 +88,33 @@ void UPalmLeafJournalWidget::RefreshJournal()
 		Summary->SetText(FText::FromString(Text));
 	}
 	OnJournalRefreshed();
+}
+
+void UPalmLeafJournalWidget::NativeDestruct()
+{
+	if (auto* Game = GetGameInstance())
+	{
+		auto* Missions = Game->GetSubsystem<UMissionSubsystem>();
+		Missions->OnMissionStarted.RemoveDynamic(this, &UPalmLeafJournalWidget::MissionChanged);
+		Missions->OnMissionCompleted.RemoveDynamic(this, &UPalmLeafJournalWidget::MissionChanged);
+		Game->GetSubsystem<UWorldStateSubsystem>()->OnWorldPhaseChanged.RemoveDynamic(this, &UPalmLeafJournalWidget::PhaseChanged);
+	}
+	Super::NativeDestruct();
+}
+
+void UPalmLeafJournalWidget::MissionChanged(UBaganMissionData* Mission) { RefreshJournal(); }
+void UPalmLeafJournalWidget::PhaseChanged(EBaganWorldPhase Phase) { RefreshJournal(); }
+
+FReply UPalmLeafJournalWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& KeyEvent)
+{
+	if (auto* Hero = Cast<ABaganCharacter>(GetOwningPlayerPawn()))
+	{
+		auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer());
+		if (KeyEvent.GetKey() == EKeys::Escape || (Input && Input->QueryKeysMappedToAction(Hero->GetJournalAction()).Contains(KeyEvent.GetKey())))
+		{
+			Hero->CloseJournal();
+			return FReply::Handled();
+		}
+	}
+	return Super::NativeOnKeyDown(Geometry, KeyEvent);
 }

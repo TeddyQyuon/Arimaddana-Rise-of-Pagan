@@ -12,7 +12,7 @@
 
 bool UBaganCombatComponent::IsEligibleTarget(const AActor* Target)
 {
-	if (!IsValid(Target)) return false;
+	if (!IsValid(Target) || !Target->FindComponentByClass<UBaganVitalsComponent>()) return false;
 	const auto* NPC = Cast<ABaganNPC>(Target);
 	const auto* Player = Cast<ABaganCharacter>(Target);
 	return (!NPC || (NPC->GetNPCRole() != ENPCRole::Monk && !ATempleSite::BlocksPath(NPC->GetWorld(), NPC->GetActorLocation(), NPC->GetActorLocation(), 0.f))) && (!Player || Player->CanUseCombat());
@@ -135,7 +135,14 @@ void UBaganCombatComponent::Strike(bool bHeavy, bool bRanged, bool bStealth)
 	NextAttack = GetWorld()->GetTimeSeconds() + (bHeavy ? .8f : .4f);
 	MarkCombat();
 
-	const FVector Aim = CastChecked<APawn>(Source)->GetBaseAimRotation().Vector();
+	const APawn* Pawn = Cast<APawn>(Source);
+	FVector Aim = Pawn ? Pawn->GetBaseAimRotation().Vector() : Source->GetActorForwardVector();
+	if (bRanged)
+	{
+		const auto* Hero = Cast<ABaganCharacter>(Source);
+		const float Precision = Hero ? Hero->GetGameInstance()->GetSubsystem<UProtagonistSubsystem>()->BowBonus() : 1.f;
+		Aim = FMath::VRandCone(Aim, FMath::DegreesToRadians(1.5f / Precision));
+	}
 	const FVector Start = Source->GetActorLocation() + FVector::UpVector * 32.f;
 	const FVector End = Start + Aim * (EquippedWeapon ? EquippedWeapon->ReachCm : 135.f);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(BaganStrike), false, Source);

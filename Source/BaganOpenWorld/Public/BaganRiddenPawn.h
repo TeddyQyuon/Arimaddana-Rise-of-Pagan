@@ -46,6 +46,9 @@ protected:
 	void LeaveAt(const FVector& Location);
 	FVector2D Axes = FVector2D::ZeroVector;
 private:
+	friend class UBaganSaveSubsystem;
+	void BoardForRestore(ABaganCharacter* Character, const FVector& SafeLanding);
+	void Board(ABaganCharacter* Character, APlayerController* Driver);
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	bool bRiderHadCollision = true;

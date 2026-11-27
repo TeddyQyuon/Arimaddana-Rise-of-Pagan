@@ -1,4 +1,6 @@
 #include "BaganRiddenPawn.h"
+#include "InputAction.h"
+#include "Engine/World.h"
 #include "BaganCharacter.h"
 #include "BaganClimbingComponent.h"
 #include "BaganCombatComponent.h"
@@ -9,9 +11,12 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "TempleSite.h"
+#include "RoyalAlarmSubsystem.h"
 
 ABaganRiddenPawn::ABaganRiddenPawn()
 {
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	AIControllerClass = nullptr;
 	PrimaryActorTick.bCanEverTick = true;
 	Hull = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Hull"));
 	SetRootComponent(Hull);
@@ -42,8 +47,20 @@ void ABaganRiddenPawn::Interact_Implementation(AActor* InstigatorActor)
 		Character->GetAttachParentActor() || ATempleSite::BlocksPath(GetWorld(), Character->GetActorLocation(), GetActorLocation(), Hull->GetScaledCapsuleRadius())) return;
 	auto* Driver = Cast<APlayerController>(Character->GetController());
 	if (!Driver) return;
-	Character->CloseJournal();
 	BoardingLocation = Character->GetActorLocation();
+	Board(Character, Driver);
+}
+
+void ABaganRiddenPawn::BoardForRestore(ABaganCharacter* Character, const FVector& SafeLanding)
+{
+	check(Character && !Rider && !Controller);
+	BoardingLocation = SafeLanding;
+	Board(Character, CastChecked<APlayerController>(Character->GetController()));
+}
+
+void ABaganRiddenPawn::Board(ABaganCharacter* Character, APlayerController* Driver)
+{
+	Character->CloseJournal();
 	bRiderHadCollision = Character->GetActorEnableCollision();
 	Rider = Character;
 	Character->Climbing->StopClimb();
@@ -55,6 +72,7 @@ void ABaganRiddenPawn::Interact_Implementation(AActor* InstigatorActor)
 	Axes = FVector2D::ZeroVector;
 	Driver->Possess(this);
 	if (Driver->GetPawn() != this) LeaveAt(BoardingLocation);
+	GetWorld()->GetSubsystem<URoyalAlarmSubsystem>()->RefreshPlayer();
 }
 
 void ABaganRiddenPawn::LeaveAt(const FVector& Location)
@@ -128,7 +146,11 @@ void ABaganRiddenPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	}
 }
 
-void ABaganRiddenPawn::Move(const FInputActionValue& Value) { Axes = Value.Get<FVector2D>().GetClampedToMaxSize(1.f); }
+void ABaganRiddenPawn::Move(const FInputActionValue& Value)
+{
+	Axes = Value.Get<FVector2D>();
+	if (Axes.SizeSquared() > 1.) Axes.Normalize();
+}
 void ABaganRiddenPawn::Look(const FInputActionValue& Value)
 {
 	const FVector2D Turn = Value.Get<FVector2D>();

@@ -1,0 +1,18 @@
+Name,ItemId,DisplayName,Description,Category,BaseValuePe,WeightKg,HealthRestore,StaminaRestore,PriceBasis
+PaddyBasket,PaddyBasket,Basket of paddy,Unhusked grain from the irrigated fields.,GrainAndFood,8,12,0,8,Pagan-period paddy benchmark of about half a kyat.
+DriedFish,DriedFish,Dried river fish,Split fish dried above the Irrawaddy.,GrainAndFood,3,0.3,2,8,Gameplay estimate.
+SesameOil,SesameOil,Sesame oil,An earthen flask for lamps or cooking.,TradeGood,5,0.5,0,0,Gameplay estimate.
+WovenCloth,WovenCloth,Woven cloth,A length of cloth from a household loom.,TradeGood,12,1,0,0,Gameplay estimate.
+Herbs,Herbs,Herbal poultice,A wrapped bundle prepared by an herbalist.,HerbAndRemedy,6,0.2,20,0,Gameplay estimate.
+LacquerBowl,LacquerBowl,Lacquer bowl,A woven vessel finished with lacquer.,TradeGood,14,0.4,0,0,Gameplay estimate.
+PeiZa,PeiZa,Pei-za manuscript,Palm leaves prepared for a scribe.,Manuscript,24,0.4,0,0,Gameplay estimate.
+Flowers,Flowers,Floral offering,Fresh flowers for a shrine.,Offering,2,0.1,0,0,Gameplay estimate.
+CurvedDha,CurvedDha,Curved dha,Curved blade in a rattan scabbard.,Equipment,80,1,0,0,Gameplay estimate.
+StraightSword,StraightSword,Straight single-handed sword,Straight blade carried by court retainers.,Equipment,88,1.2,0,0,Gameplay estimate.
+Spear,Spear,Spear,Long wooden shaft and iron point.,Equipment,48,2,0,0,Gameplay estimate.
+Halberd,Halberd,Halberd,A polearm of the royal guard.,Equipment,72,2.8,0,0,Gameplay estimate.
+Mace,Mace,Mace,A heavy club for a retainer.,Equipment,48,2.4,0,0,Gameplay estimate.
+PaLeKwePlate,PaLeKwePlate,Pa-le-kwe plates,Strapped chest and shoulder plates.,Equipment,160,4,0,0,Gameplay estimate.
+WrappedSash,WrappedSash,Wrapped cavalry torso sash,A tightly bound horseman’s sash.,Equipment,28,0.6,0,0,Gameplay estimate.
+RecurveBow,RecurveBow,Recurve bow,A bow with a woven quiver.,Equipment,64,0.8,0,0,Gameplay estimate.
+ConcealedDagger,ConcealedDagger,Concealed dagger,A small blade kept in a sash.,Equipment,40,0.3,0,0,Gameplay estimate.

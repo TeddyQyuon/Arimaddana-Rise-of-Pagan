@@ -19,6 +19,13 @@ ATempleSite::ATempleSite()
 	SacredZoneBounds->SetCollisionProfileName(TEXT("Trigger"));
 	SacredZoneBounds->SetGenerateOverlapEvents(true);
 
+	PlaqueBounds = CreateDefaultSubobject<UBoxComponent>(TEXT("PlaqueBounds"));
+	PlaqueBounds->SetupAttachment(SceneRoot);
+	PlaqueBounds->SetBoxExtent(FVector(35,35,60));
+	PlaqueBounds->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	PlaqueBounds->SetCollisionResponseToAllChannels(ECR_Ignore);
+	PlaqueBounds->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+
 	TempleName = NSLOCTEXT("BaganTemple", "DefaultTempleName", "Shwesandaw Pagoda");
 	HistoryBlurb = NSLOCTEXT(
 		"BaganTemple",

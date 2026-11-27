@@ -1,4 +1,5 @@
 #include "BaganClimbingComponent.h"
+#include "Engine/World.h"
 #include "BaganCharacter.h"
 #include "BaganVitalsComponent.h"
 #include "TempleSite.h"

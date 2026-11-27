@@ -37,3 +37,7 @@ Saved/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local Python verification output
+__pycache__/
+*.py[cod]

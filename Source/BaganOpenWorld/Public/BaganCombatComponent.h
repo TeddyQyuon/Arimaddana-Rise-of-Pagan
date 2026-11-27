@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "BaganWeaponData.h"
 #include "Components/ActorComponent.h"
 #include "BaganCombatComponent.generated.h"
@@ -52,6 +53,7 @@ public:
 	void MarkCombat();
 	void ResetTransientState();
 	bool Defend(AActor* Attacker);
+	UFUNCTION(BlueprintPure, Category="Combat")
 	static bool IsEligibleTarget(const AActor* Target);
 private:
 	bool CanAct() const;

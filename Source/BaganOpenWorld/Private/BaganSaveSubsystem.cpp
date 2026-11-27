@@ -6,6 +6,9 @@
 #include "BaganVitalsComponent.h"
 #include "BaganEconomySubsystem.h"
 #include "BaganRiddenPawn.h"
+#include "BaganMountPawn.h"
+#include "Components/CapsuleComponent.h"
+#include "TempleSite.h"
 #include "DayNightManager.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
@@ -43,7 +46,7 @@ bool ValidSnapshot(const FProtagonistSnapshot& Snapshot, const UBaganVitalsCompo
 
 bool Validate(const UBaganSaveGame& Save, const UBaganVitalsComponent& Vitals, const UMissionSubsystem& Missions)
 {
-	if ((Save.bWasRiding && Save.SafeLanding.ContainsNaN()) || Save.FormatVersion != 1 || Save.ActiveProtagonist > EBaganProtagonistId::MiThaw ||
+	if ((Save.bWasRiding && (Save.SafeLanding.ContainsNaN() || Save.RiddenTransform.ContainsNaN() || !Save.RiddenTransform.GetRotation().IsNormalized() || Save.RiddenActorName.IsNone())) || Save.FormatVersion != 1 || Save.ActiveProtagonist > EBaganProtagonistId::MiThaw ||
 		!Save.ProtagonistSnapshots.Contains(Save.ActiveProtagonist) || Save.SavedWorldPhase > EBaganWorldPhase::Epilogue_1060_MyinkabaMonQuarter ||
 		Save.SavedSeason > EBaganSeason::Monsoon || Save.SilverBalancePe < 0 || Save.LegacyCash < 0 ||
 		!FMath::IsFinite(Save.SavedTimeOfDay) || Save.SavedTimeOfDay < 0 || Save.SavedTimeOfDay >= 24) return false;
@@ -85,13 +88,16 @@ bool UBaganSaveSubsystem::SaveToSlot(const FString& Slot, int32 UserIndex)
 	auto* Missions = Game->GetSubsystem<UMissionSubsystem>();
 	auto* State = Game->GetSubsystem<UWorldStateSubsystem>();
 	auto* Save = CastChecked<UBaganSaveGame>(UGameplayStatics::CreateSaveGameObject(UBaganSaveGame::StaticClass()));
+	Save->MapPackage = FName(*UGameplayStatics::GetCurrentLevelName(this, true));
 	Save->ActiveProtagonist = Heroes->ActiveProtagonist;
 	Save->ProtagonistSnapshots = Heroes->ProtagonistSnapshots;
 	Save->ProtagonistSnapshots.Add(Heroes->ActiveProtagonist, Heroes->Capture(Player));
 	if (const auto* Seat = Cast<ABaganRiddenPawn>(Player->GetAttachParentActor()))
-		{
+	{
 		Save->bWasRiding = true;
 		Save->SafeLanding = Seat->GetBoardingLocation();
+		Save->RiddenActorName = Seat->GetFName();
+		Save->RiddenTransform = Seat->GetActorTransform();
 	}
 	Save->CompletedMissions = Missions->CompletedMissions;
 	Save->ActiveMissionId = Missions->ActiveMission ? Missions->ActiveMission->MissionId : NAME_None;
@@ -115,7 +121,18 @@ bool UBaganSaveSubsystem::LoadFromSlot(const FString& Slot, int32 UserIndex)
 	const auto* Save = Cast<UBaganSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, UserIndex));
 	auto* Game = GetGameInstance();
 	auto* Missions = Game->GetSubsystem<UMissionSubsystem>();
-	if (!Player || !Clock || !Save || !Validate(*Save, *Player->Vitals, *Missions)) return false;
+	if (!Player || !Clock || !Save || Save->MapPackage != FName(*UGameplayStatics::GetCurrentLevelName(this, true)) ||
+		!Validate(*Save, *Player->Vitals, *Missions)) return false;
+	ABaganRiddenPawn* SavedSeat = nullptr;
+	if (Save->bWasRiding)
+	{
+		for (TActorIterator<ABaganRiddenPawn> It(GetWorld()); It; ++It)
+			if (It->GetFName() == Save->RiddenActorName) { SavedSeat = *It; break; }
+		if (!SavedSeat || (SavedSeat != Pawn && (SavedSeat->Rider || SavedSeat->GetController()))) return false;
+		const FVector SeatPosition = Save->RiddenTransform.GetLocation();
+		if (SavedSeat->IsA<ABaganMountPawn>() && ATempleSite::BlocksPath(GetWorld(), SeatPosition, SeatPosition,
+			SavedSeat->Hull->GetScaledCapsuleRadius(), SavedSeat->Hull->GetScaledCapsuleHalfHeight())) return false;
+	}
 	auto* Active = Save->ActiveMissionId.IsNone() ? nullptr : ResolveMission(*Save, Save->ActiveMissionId, *Missions);
 	auto* Heroes = Game->GetSubsystem<UProtagonistSubsystem>();
 	auto* Economy = Game->GetSubsystem<UBaganEconomySubsystem>();
@@ -134,9 +151,13 @@ bool UBaganSaveSubsystem::LoadFromSlot(const FString& Slot, int32 UserIndex)
 	Heroes->ActiveProtagonist = Save->ActiveProtagonist;
 	Heroes->ProtagonistSnapshots = Save->ProtagonistSnapshots;
 	Heroes->bOverrideAllowStorySwitch = false;
-	auto& LiveSnapshot = Heroes->ProtagonistSnapshots.FindChecked(Heroes->ActiveProtagonist);
-	if (Save->bWasRiding) LiveSnapshot.Transform.SetLocation(Save->SafeLanding);
+	const auto& LiveSnapshot = Heroes->ProtagonistSnapshots.FindChecked(Heroes->ActiveProtagonist);
 	Heroes->Restore(Player, LiveSnapshot);
+	if (SavedSeat)
+	{
+		SavedSeat->SetActorTransform(Save->RiddenTransform, false, nullptr, ETeleportType::TeleportPhysics);
+		SavedSeat->BoardForRestore(Player, Save->SafeLanding);
+	}
 	State->UnlockedStoryFlags = Save->UnlockedStoryFlags;
 	State->RestorePhase(Save->SavedWorldPhase);
 	Clock->SetTimeOfDay(Save->SavedTimeOfDay);

@@ -14,6 +14,7 @@ public class BaganOpenWorld : ModuleRules
 			"InputCore",
 			"EnhancedInput",
 			"AIModule",
+			"GameplayTasks",
 			"UMG"
 		});
 

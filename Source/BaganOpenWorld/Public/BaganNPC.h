@@ -66,6 +66,7 @@ protected:
 private:
 	UFUNCTION()
 	void UpdateActivity(int32 Hour);
+	void BindClock();
 	TWeakObjectPtr<class ADayNightManager> Clock;
 	void MoveToCurrentSchedulePoint();
 

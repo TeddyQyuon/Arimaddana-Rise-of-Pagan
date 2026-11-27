@@ -1,4 +1,5 @@
 #include "BaganGuardController.h"
+#include "Engine/World.h"
 #include "BaganCharacter.h"
 #include "BaganCombatComponent.h"
 #include "BaganNPC.h"
@@ -35,6 +36,7 @@ void ABaganGuardController::Tick(float Delta)
 		ATempleSite::BlocksPath(GetWorld(), Target->GetActorLocation(), Target->GetActorLocation(), 0.f))
 	{
 		if (Wanted) Wanted->SetObserver(this, false);
+		ClearFocus(EAIFocusPriority::Gameplay);
 		StopMovement();
 		AlertState = EGuardAlertState::Patrol;
 		return;

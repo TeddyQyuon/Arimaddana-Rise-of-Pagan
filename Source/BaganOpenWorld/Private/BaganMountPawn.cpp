@@ -1,4 +1,6 @@
 #include "BaganMountPawn.h"
+#include "InputAction.h"
+#include "Engine/World.h"
 #include "BaganCharacter.h"
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"

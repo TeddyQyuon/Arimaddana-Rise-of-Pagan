@@ -30,11 +30,11 @@ public:
 	void SetInSacredZone(bool bNewInSacredZone);
 
 	UFUNCTION(BlueprintPure, Category = "Sacred")
-	bool IsInSacredZone() const { return bInSacredZone; }
+	bool IsInSacredZone() const;
 
 	/** Returns false inside sacred temple compounds where combat actions are disallowed. */
 	UFUNCTION(BlueprintPure, Category = "Sacred")
-	bool CanUseCombat() const { return !bInSacredZone; }
+	bool CanUseCombat() const { return !IsInSacredZone(); }
 
 	UFUNCTION(BlueprintPure, Category = "Components")
 	UWantedLevelComponent* GetWantedComponent() const { return WantedComponent; }
@@ -56,6 +56,7 @@ public:
 	void RefreshJournalIfOpen();
 	UFUNCTION(BlueprintCallable, Category="Journal")
 	void CloseJournal();
+	UInputAction* GetJournalAction() const { return ToggleJournalAction; }
 	UPROPERTY(EditDefaultsOnly, Category="Journal")
 	TSubclassOf<class UPalmLeafJournalWidget> JournalClass;
 	UPROPERTY(EditDefaultsOnly, Category="Journal")
@@ -76,6 +77,7 @@ protected:
 	void SwitchHero();
 	UFUNCTION(BlueprintNativeEvent, Category="Journal")
 	void ToggleJournal();
+	virtual void ToggleJournal_Implementation();
 	TSet<TWeakObjectPtr<ATempleSite>> Temples;
 	bool bExplicitSanctuary = false;
 	void RefreshSanctuary();

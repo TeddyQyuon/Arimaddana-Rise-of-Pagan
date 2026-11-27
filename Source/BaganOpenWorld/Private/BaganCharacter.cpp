@@ -1,6 +1,8 @@
 #include "BaganCharacter.h"
+#include "InputAction.h"
 #include "BaganInteractable.h"
 #include "BaganCombatComponent.h"
+#include "BaganRiddenPawn.h"
 #include "BaganClimbingComponent.h"
 #include "BaganVitalsComponent.h"
 #include "ProtagonistSubsystem.h"
@@ -77,7 +79,7 @@ void ABaganCharacter::PawnClientRestart()
 	Super::PawnClientRestart();
 	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
-		if (!HUD && HUDClass && PlayerController->IsLocalController())
+		if (!HUD && HUDClass && PlayerController->GetLocalPlayer())
 		{
 			HUD = CreateWidget<UBaganHUDWidget>(PlayerController, HUDClass);
 			if (HUD) HUD->AddToPlayerScreen();
@@ -192,7 +194,7 @@ void ABaganCharacter::StartJumpIfAllowed()
 
 void ABaganCharacter::StartSprint()
 {
-	if (bInSacredZone)
+	if (IsInSacredZone())
 	{
 		return;
 	}
@@ -250,6 +252,13 @@ void ABaganCharacter::Interact()
 	if (AActor* Target = InteractionTarget()) IBaganInteractable::Execute_Interact(Target, this);
 }
 
+bool ABaganCharacter::IsInSacredZone() const
+{
+	// An attached rider has collision disabled and cannot receive overlap notifications.
+	return bInSacredZone || (GetAttachParentActor() &&
+		ATempleSite::BlocksPath(GetWorld(), GetActorLocation(), GetActorLocation(), GetCapsuleComponent()->GetScaledCapsuleRadius()));
+}
+
 void ABaganCharacter::SetInSacredZone(bool bNewInSacredZone)
 {
 	bExplicitSanctuary = bNewInSacredZone;
@@ -303,7 +312,9 @@ void ABaganCharacter::ToggleJournal_Implementation()
 	Journal = CreateWidget<UPalmLeafJournalWidget>(PC, JournalClass);
 	if (!Journal) return;
 	Journal->AddToPlayerScreen(10);
-	PC->SetInputMode(FInputModeGameAndUI());
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Journal->TakeWidget());
+	PC->SetInputMode(Mode);
 	PC->bShowMouseCursor = true;
 	StopSprint();
 }
@@ -334,7 +345,8 @@ void ABaganCharacter::EndPlay(const EEndPlayReason::Type Reason)
 
 float ABaganCharacter::TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer)
 {
-	if (InstigatorController && InstigatorController->GetPawn() && !UBaganCombatComponent::IsEligibleTarget(InstigatorController->GetPawn())) return 0.f;
+	if (const auto* Source = InstigatorController ? ABaganRiddenPawn::ResolveRider(InstigatorController->GetPawn()) : nullptr)
+		if (!Source->CanUseCombat()) return 0.f;
 	const float Applied = Vitals->ApplyBaganDamage(Damage, Causer ? Causer : InstigatorController, Combat->ArmorTier);
 	return Applied > 0 ? Super::TakeDamage(Applied, Event, InstigatorController, Causer) : 0.f;
 }

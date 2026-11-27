@@ -47,7 +47,13 @@ public:
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& KeyEvent) override;
 private:
+	UFUNCTION()
+	void MissionChanged(UBaganMissionData* Mission);
+	UFUNCTION()
+	void PhaseChanged(EBaganWorldPhase Phase);
 	UPROPERTY(Transient)
 	TObjectPtr<class UTextBlock> Summary;
 };

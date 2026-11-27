@@ -16,6 +16,12 @@ public:
 	bool bWasRiding = false;
 	UPROPERTY(SaveGame)
 	FVector SafeLanding = FVector::ZeroVector;
+	UPROPERTY(SaveGame)
+	FName RiddenActorName;
+	UPROPERTY(SaveGame)
+	FTransform RiddenTransform = FTransform::Identity;
+	UPROPERTY(SaveGame)
+	FName MapPackage;
 	UPROPERTY(SaveGame, Category="Bagan")
 	EBaganProtagonistId ActiveProtagonist = EBaganProtagonistId::NgaPyi;
 	UPROPERTY(SaveGame, Category="Bagan")

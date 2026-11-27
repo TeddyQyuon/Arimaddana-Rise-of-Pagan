@@ -14,6 +14,8 @@ class BAGANOPENWORLD_API UBaganVitalsComponent : public UActorComponent
 	GENERATED_BODY()
 public:
 	UBaganVitalsComponent();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void TickComponent(float Delta, ELevelTick Type, FActorComponentTickFunction* Tick) override;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
 	float CurrentHealth = 100.f;
@@ -41,6 +43,9 @@ public:
 	float ApplyBaganDamage(float RawDamage, AActor* DamageCauser, EBaganArmorTier TargetArmor);
 	void SetVitals(float Health, float Stamina);
 private:
+	void BindClock();
+	UFUNCTION()
+	void UpdateSeason(EBaganSeason Season);
 	float RecoveryDelay = 0.f;
 	TWeakObjectPtr<ADayNightManager> Clock;
 };

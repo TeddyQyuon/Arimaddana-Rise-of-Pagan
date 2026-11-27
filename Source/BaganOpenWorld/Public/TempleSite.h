@@ -60,6 +60,8 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Temple")
 	TObjectPtr<UBoxComponent> SacredZoneBounds;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Temple")
+	TObjectPtr<UBoxComponent> PlaqueBounds;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Temple")
 	FText TempleName;

@@ -2,6 +2,7 @@
 #include "BaganCharacter.h"
 #include "BaganCombatComponent.h"
 #include "BaganNPC.h"
+#include "BaganRiddenPawn.h"
 #include "DayNightManager.h"
 #include "EngineUtils.h"
 #include "GameFramework/Controller.h"
@@ -38,12 +39,7 @@ bool UBaganVitalsComponent::ConsumeStamina(float Amount)
 void UBaganVitalsComponent::TickComponent(float Delta, ELevelTick Type, FActorComponentTickFunction* Tick)
 {
 	Super::TickComponent(Delta, Type, Tick);
-	if (!Clock.IsValid())
-	{
-		TActorIterator<ADayNightManager> It(GetWorld());
-		if (It) Clock = *It;
-	}
-	if (Clock.IsValid()) CurrentSeason = Clock->CurrentSeason;
+	if (!Clock.IsValid()) BindClock();
 	RecoveryDelay -= Delta;
 	if (CurrentHealth <= 0 || CurrentStamina >= MaxStamina || RecoveryDelay > 0) return;
 	const int32 Hour = Clock.IsValid() ? Clock->GetCurrentHour() : 6;
@@ -63,10 +59,10 @@ float UBaganVitalsComponent::ApplyBaganDamage(float RawDamage, AActor* DamageCau
 		const APawn* Pawn = Controller ? Controller->GetPawn() : Source->GetInstigator();
 		for (const AActor* Candidate : { static_cast<const AActor*>(Source), static_cast<const AActor*>(Pawn) })
 		{
-			if (const ABaganCharacter* Character = Cast<ABaganCharacter>(Candidate))
+			if (ABaganCharacter* Character = ABaganRiddenPawn::ResolveRider(Cast<APawn>(Candidate)))
 			{
 				if (!Character->CanUseCombat()) return 0.f;
-				Responsible = const_cast<ABaganCharacter*>(Character);
+				Responsible = Character;
 			}
 		}
 	}
@@ -81,4 +77,30 @@ float UBaganVitalsComponent::ApplyBaganDamage(float RawDamage, AActor* DamageCau
 	const float Applied = FMath::Min(CurrentHealth, RawDamage * (1.f - Mitigation));
 	SetVitals(CurrentHealth - Applied, CurrentStamina);
 	return Applied;
+}
+
+void UBaganVitalsComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	BindClock();
+}
+
+void UBaganVitalsComponent::BindClock()
+{
+	TActorIterator<ADayNightManager> It(GetWorld());
+	if (!It) return;
+	Clock = *It;
+	UpdateSeason(Clock->CurrentSeason);
+	Clock->OnSeasonChanged.AddUniqueDynamic(this, &UBaganVitalsComponent::UpdateSeason);
+}
+
+void UBaganVitalsComponent::UpdateSeason(EBaganSeason Season)
+{
+	CurrentSeason = Season;
+}
+
+void UBaganVitalsComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Clock.IsValid()) Clock->OnSeasonChanged.RemoveDynamic(this, &UBaganVitalsComponent::UpdateSeason);
+	Super::EndPlay(Reason);
 }
