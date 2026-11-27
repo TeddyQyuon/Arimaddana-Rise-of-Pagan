@@ -1,5 +1,7 @@
 #include "BaganNPC.h"
 #include "AIController.h"
+#include "BaganCombatComponent.h"
+#include "BaganVitalsComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 
@@ -7,6 +9,8 @@ ABaganNPC::ABaganNPC()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
+	Combat = CreateDefaultSubobject<UBaganCombatComponent>(TEXT("Combat"));
+	Vitals = CreateDefaultSubobject<UBaganVitalsComponent>(TEXT("Vitals"));
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	AIControllerClass = AAIController::StaticClass();
 }
@@ -65,4 +69,11 @@ void ABaganNPC::MoveToCurrentSchedulePoint()
 	{
 		AIController->MoveToLocation(SchedulePoints[CurrentScheduleIndex], AcceptanceRadius);
 	}
+}
+
+float ABaganNPC::TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer)
+{
+	if (InstigatorController && InstigatorController->GetPawn() && !UBaganCombatComponent::IsEligibleTarget(InstigatorController->GetPawn())) return 0.f;
+	const float Applied = Vitals->ApplyBaganDamage(Damage, Causer ? Causer : InstigatorController, Combat->ArmorTier);
+	return Applied > 0 ? Super::TakeDamage(Applied, Event, InstigatorController, Causer) : 0.f;
 }

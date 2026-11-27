@@ -25,6 +25,11 @@ class BAGANOPENWORLD_API ABaganNPC : public ACharacter
 
 public:
 	ABaganNPC();
+	virtual float TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer) override;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
+	TObjectPtr<class UBaganVitalsComponent> Vitals;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
+	TObjectPtr<class UBaganCombatComponent> Combat;
 
 	virtual void Tick(float DeltaTime) override;
 

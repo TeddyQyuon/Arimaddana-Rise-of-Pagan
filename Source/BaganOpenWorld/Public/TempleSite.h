@@ -35,6 +35,8 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	TSet<TWeakObjectPtr<class ABaganCharacter>> Visitors;
 
 	UFUNCTION()
 	void OnSacredZoneBeginOverlap(

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
+#include "BaganTypes.h"
 #include "BaganCharacter.generated.h"
 
 class USpringArmComponent;
@@ -38,14 +39,54 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Components")
 	UWantedLevelComponent* GetWantedComponent() const { return WantedComponent; }
 
+	virtual bool CanJumpInternal_Implementation() const override;
+	virtual void Jump() override;
+	virtual float TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer) override;
+	virtual void PawnClientRestart() override;
+	UFUNCTION(BlueprintCallable, Category="Movement")
+	void StartSprint();
+	UFUNCTION(BlueprintCallable, Category="Movement")
+	void StopSprint();
+	void UpdateTemple(class ATempleSite* Temple, bool bEntered);
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
+	TObjectPtr<class UBaganCombatComponent> Combat;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bagan")
+	TObjectPtr<class UBaganVitalsComponent> Vitals;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Bagan")
+	EBaganRegion ActiveRegion = EBaganRegion::WalledCity;
 protected:
+	void SwitchHero();
+	UFUNCTION(BlueprintNativeEvent, Category="Journal")
+	void ToggleJournal();
+	TSet<TWeakObjectPtr<ATempleSite>> Temples;
+	bool bExplicitSanctuary = false;
+	void RefreshSanctuary();
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> AttackAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> HeavyAttackAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> ParryAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> DodgeAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> CrouchAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> DrawWeaponAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> BowAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> TakedownAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> SwitchProtagonistAction;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Input")
+	TObjectPtr<UInputAction> ToggleJournalAction;
+
 	virtual void BeginPlay() override;
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void StartJumpIfAllowed();
-	void StartSprint();
-	void StopSprint();
 	void Interact();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

@@ -34,6 +34,10 @@ void ATempleSite::BeginPlay()
 	{
 		SacredZoneBounds->OnComponentBeginOverlap.AddDynamic(this, &ATempleSite::OnSacredZoneBeginOverlap);
 		SacredZoneBounds->OnComponentEndOverlap.AddDynamic(this, &ATempleSite::OnSacredZoneEndOverlap);
+		TArray<AActor*> Initial;
+		SacredZoneBounds->GetOverlappingActors(Initial, ABaganCharacter::StaticClass());
+		for (AActor* Actor : Initial)
+			OnSacredZoneBeginOverlap(SacredZoneBounds, Actor, nullptr, 0, false, FHitResult());
 	}
 }
 
@@ -47,7 +51,8 @@ void ATempleSite::OnSacredZoneBeginOverlap(
 {
 	if (ABaganCharacter* BaganChar = Cast<ABaganCharacter>(OtherActor))
 	{
-		BaganChar->SetInSacredZone(true);
+		Visitors.Add(BaganChar);
+		BaganChar->UpdateTemple(this, true);
 
 		if (bClearWantedOnEntry)
 		{
@@ -67,8 +72,19 @@ void ATempleSite::OnSacredZoneEndOverlap(
 {
 	if (ABaganCharacter* BaganChar = Cast<ABaganCharacter>(OtherActor))
 	{
-		BaganChar->SetInSacredZone(false);
+		if (SacredZoneBounds->IsOverlappingActor(BaganChar)) return;
+		Visitors.Remove(BaganChar);
+		BaganChar->UpdateTemple(this, false);
 	}
+}
+
+void ATempleSite::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (auto Visitor : Visitors)
+		if (Visitor.IsValid()) Visitor->UpdateTemple(this, false);
+	SacredZoneBounds->OnComponentBeginOverlap.RemoveDynamic(this, &ATempleSite::OnSacredZoneBeginOverlap);
+	SacredZoneBounds->OnComponentEndOverlap.RemoveDynamic(this, &ATempleSite::OnSacredZoneEndOverlap);
+	Super::EndPlay(Reason);
 }
 
 void ATempleSite::Interact_Implementation(AActor* InstigatorActor)

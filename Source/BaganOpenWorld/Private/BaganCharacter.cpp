@@ -1,5 +1,10 @@
 #include "BaganCharacter.h"
 #include "BaganInteractable.h"
+#include "BaganCombatComponent.h"
+#include "BaganVitalsComponent.h"
+#include "ProtagonistSubsystem.h"
+#include "TempleSite.h"
+#include "Engine/GameInstance.h"
 #include "WantedLevelComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -43,6 +48,9 @@ ABaganCharacter::ABaganCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
+	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+	Combat = CreateDefaultSubobject<UBaganCombatComponent>(TEXT("Combat"));
+	Vitals = CreateDefaultSubobject<UBaganVitalsComponent>(TEXT("Vitals"));
 	WantedComponent = CreateDefaultSubobject<UWantedLevelComponent>(TEXT("WantedComponent"));
 }
 
@@ -55,12 +63,18 @@ void ABaganCharacter::BeginPlay()
 		Movement->MaxWalkSpeed = WalkSpeed;
 	}
 
+}
+
+void ABaganCharacter::PawnClientRestart()
+{
+	Super::PawnClientRestart();
 	if (const APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
 		{
 			if (DefaultMappingContext)
 			{
+				Subsystem->RemoveMappingContext(DefaultMappingContext);
 				Subsystem->AddMappingContext(DefaultMappingContext, 0);
 			}
 		}
@@ -73,6 +87,17 @@ void ABaganCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
+		if (AttackAction) EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::PerformLightAttack);
+		if (HeavyAttackAction) EnhancedInputComponent->BindAction(HeavyAttackAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::PerformHeavyAttack);
+		if (ParryAction) EnhancedInputComponent->BindAction(ParryAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::StartParry);
+		if (DodgeAction) EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::PerformDodge);
+		if (CrouchAction) EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::ToggleCrouchedStealth);
+		if (DrawWeaponAction) EnhancedInputComponent->BindAction(DrawWeaponAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::DrawOrSheatheWeapon);
+		if (BowAction) EnhancedInputComponent->BindAction(BowAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::StartBowDraw);
+		if (TakedownAction) EnhancedInputComponent->BindAction(TakedownAction, ETriggerEvent::Started, Combat.Get(), &UBaganCombatComponent::TryStealthTakedown);
+		if (SwitchProtagonistAction) EnhancedInputComponent->BindAction(SwitchProtagonistAction, ETriggerEvent::Started, this, &ABaganCharacter::SwitchHero);
+		if (ToggleJournalAction) EnhancedInputComponent->BindAction(ToggleJournalAction, ETriggerEvent::Started, this, &ABaganCharacter::ToggleJournal);
+		if (BowAction) EnhancedInputComponent->BindAction(BowAction, ETriggerEvent::Completed, Combat.Get(), &UBaganCombatComponent::ReleaseBowShot);
 		if (JumpAction)
 		{
 			EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ABaganCharacter::StartJumpIfAllowed);
@@ -196,10 +221,50 @@ void ABaganCharacter::Interact()
 
 void ABaganCharacter::SetInSacredZone(bool bNewInSacredZone)
 {
-	bInSacredZone = bNewInSacredZone;
+	bExplicitSanctuary = bNewInSacredZone;
+	RefreshSanctuary();
+}
+
+void ABaganCharacter::UpdateTemple(ATempleSite* Temple, bool bEntered)
+{
+	if (bEntered) Temples.Add(Temple);
+	else Temples.Remove(Temple);
+	RefreshSanctuary();
+}
+
+void ABaganCharacter::RefreshSanctuary()
+{
+	for (auto It = Temples.CreateIterator(); It; ++It)
+		if (!It->IsValid()) It.RemoveCurrent();
+	bInSacredZone = bExplicitSanctuary || !Temples.IsEmpty();
 	if (bInSacredZone)
 	{
+		Combat->ForceSheatheWeapon();
 		StopSprint();
 		StopJumping();
 	}
+}
+
+void ABaganCharacter::Jump()
+{
+	if (!IsInSacredZone()) Super::Jump();
+}
+
+bool ABaganCharacter::CanJumpInternal_Implementation() const
+{
+	return !IsInSacredZone() && Super::CanJumpInternal_Implementation();
+}
+
+void ABaganCharacter::SwitchHero()
+{
+	GetGameInstance()->GetSubsystem<UProtagonistSubsystem>()->SwitchProtagonist(this);
+}
+
+void ABaganCharacter::ToggleJournal_Implementation() {}
+
+float ABaganCharacter::TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer)
+{
+	if (InstigatorController && InstigatorController->GetPawn() && !UBaganCombatComponent::IsEligibleTarget(InstigatorController->GetPawn())) return 0.f;
+	const float Applied = Vitals->ApplyBaganDamage(Damage, Causer ? Causer : InstigatorController, Combat->ArmorTier);
+	return Applied > 0 ? Super::TakeDamage(Applied, Event, InstigatorController, Causer) : 0.f;
 }
