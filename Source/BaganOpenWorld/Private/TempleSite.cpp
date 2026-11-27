@@ -1,0 +1,95 @@
+#include "TempleSite.h"
+#include "BaganCharacter.h"
+#include "WantedLevelComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/SceneComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
+
+ATempleSite::ATempleSite()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+	RootComponent = SceneRoot;
+
+	SacredZoneBounds = CreateDefaultSubobject<UBoxComponent>(TEXT("SacredZoneBounds"));
+	SacredZoneBounds->SetupAttachment(SceneRoot);
+	SacredZoneBounds->SetBoxExtent(FVector(1200.0f, 1200.0f, 400.0f));
+	SacredZoneBounds->SetCollisionProfileName(TEXT("Trigger"));
+	SacredZoneBounds->SetGenerateOverlapEvents(true);
+
+	TempleName = NSLOCTEXT("BaganTemple", "DefaultTempleName", "Shwesandaw Pagoda");
+	HistoryBlurb = NSLOCTEXT(
+		"BaganTemple",
+		"DefaultHistoryBlurb",
+		"Traditionally raised by King Anawrahta after the conquest of Thaton (c. 1057) to enshrine sacred hair relics of the Buddha."
+	);
+}
+
+void ATempleSite::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (SacredZoneBounds)
+	{
+		SacredZoneBounds->OnComponentBeginOverlap.AddDynamic(this, &ATempleSite::OnSacredZoneBeginOverlap);
+		SacredZoneBounds->OnComponentEndOverlap.AddDynamic(this, &ATempleSite::OnSacredZoneEndOverlap);
+	}
+}
+
+void ATempleSite::OnSacredZoneBeginOverlap(
+	UPrimitiveComponent* OverlappedComponent,
+	AActor* OtherActor,
+	UPrimitiveComponent* OtherComp,
+	int32 OtherBodyIndex,
+	bool bFromSweep,
+	const FHitResult& SweepResult)
+{
+	if (ABaganCharacter* BaganChar = Cast<ABaganCharacter>(OtherActor))
+	{
+		BaganChar->SetInSacredZone(true);
+
+		if (bClearWantedOnEntry)
+		{
+			if (UWantedLevelComponent* Wanted = BaganChar->GetWantedComponent())
+			{
+				Wanted->ClearHeat();
+			}
+		}
+	}
+}
+
+void ATempleSite::OnSacredZoneEndOverlap(
+	UPrimitiveComponent* OverlappedComponent,
+	AActor* OtherActor,
+	UPrimitiveComponent* OtherComp,
+	int32 OtherBodyIndex)
+{
+	if (ABaganCharacter* BaganChar = Cast<ABaganCharacter>(OtherActor))
+	{
+		BaganChar->SetInSacredZone(false);
+	}
+}
+
+void ATempleSite::Interact_Implementation(AActor* InstigatorActor)
+{
+	OnTempleInfo.Broadcast(TempleName, HistoryBlurb);
+
+	const FString DisplayMessage = FString::Printf(TEXT("[%s] %s"), *TempleName.ToString(), *HistoryBlurb.ToString());
+	UKismetSystemLibrary::PrintString(
+		this,
+		DisplayMessage,
+		true,
+		true,
+		FLinearColor(0.95f, 0.78f, 0.25f, 1.0f),
+		8.0f
+	);
+}
+
+FText ATempleSite::GetInteractPrompt_Implementation() const
+{
+	return FText::Format(
+		NSLOCTEXT("BaganTemple", "InspectTemplePrompt", "Inspect {0}"),
+		TempleName
+	);
+}
